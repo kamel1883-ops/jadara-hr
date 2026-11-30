@@ -181,18 +181,14 @@ export async function vaultFailureMessage(code, isAr = true) {
 }
 
 /**
- * فتح قيمة مخزّنة: رابط قديم (http) يُفتح مباشرة، ورمز الخزنة عبر رابط مؤقت.
+ * يجلب رابط المستند دون فتح أي تبويب — تستخدمه نافذة العرض داخل النظام.
  * — مسار بوابة الموظف يُجرَّب أولاً عند وجود جلسة بوابة (بلا رحلة فاشلة زائدة).
  * — يُعاد سبب الفشل (code) ليُعرض للمستخدم.
  */
-export async function openStoredDoc(value) {
+export async function resolveStoredDocUrl(value) {
   const v = String(value || "").trim();
-  if (!v) return { ok: false, code: "invalid" };
-  if (docRefKind(v) === "url") {
-    window.open(v, "_blank", "noopener,noreferrer");
-    return { ok: true, code: "" };
-  }
-  const tab = reserveDocumentWindow();
+  if (!v) return { url: null, code: "invalid" };
+  if (docRefKind(v) === "url") return { url: v, code: "" };
   const session = portalSession.load();
   const hasPortal = !!(session?.token && session?.employee_id);
   const attempts = hasPortal
@@ -201,14 +197,24 @@ export async function openStoredDoc(value) {
   let last = "unknown";
   for (const attempt of attempts) {
     const r = await attempt();
-    if (r.url) {
-      finishDocumentWindow(tab, r.url);
-      return { ok: true, code: "" };
-    }
+    if (r.url) return { url: r.url, code: "" };
     last = r.code || last;
     // عطل تهيئة/اتصال: لا فائدة من المسار الآخر — نوقف فوراً بدل إطالة الانتظار
     if (last !== "not_found") break;
   }
+  return { url: null, code: last };
+}
+
+/** فتح قيمة مخزّنة في تبويب جديد: رابط قديم (http) يُفتح مباشرة، ورمز الخزنة عبر رابط مؤقت. */
+export async function openStoredDoc(value) {
+  const v = String(value || "").trim();
+  if (!v) return { ok: false, code: "invalid" };
+  const tab = reserveDocumentWindow();
+  const r = await resolveStoredDocUrl(v);
+  if (r.url) {
+    finishDocumentWindow(tab, r.url);
+    return { ok: true, code: "" };
+  }
   finishDocumentWindow(tab, null);
-  return { ok: false, code: last };
+  return { ok: false, code: r.code };
 }

@@ -13,8 +13,10 @@ import { organizationForEmployee } from "../../shared/companyScope.ts";
 // كان يمنع الشركة كلها صباحاً. الحماية الفعلية: الكابتشا + حدّ المحاولات لكل هوية.
 const rl = createRateLimiter(10 * 60 * 1000, 150);
 const rlId = createRateLimiter(10 * 60 * 1000, 15);
-const APPROVER_TTL_MS = 8 * 3600 * 1000;
-const EMPLOYEE_TTL_MS = 30 * 24 * 3600 * 1000;
+// جلسة موحّدة لكل مستخدمي البوابة (٣٠ يوماً) — بما فيهم المدير المباشر وموارد البشرية.
+// كانت جلسة المعتمِد ٨ ساعات فقط، فيُطالب بالدخول من جديد كل يوم رغم تفعيل البصمة.
+// الحماية تبقى قائمة: التحقق بالبصمة/رمز الجهاز عند الدخول، وحارس الخمول (١٥ دقيقة).
+const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 
 export default async function (req) {
   try {
@@ -53,8 +55,7 @@ export default async function (req) {
     const ok = await verifyPassword(password, emp.portal_password_salt, emp.portal_password_hash);
     if (!ok) return Response.json({ ok: false, error: "invalid_credentials" });
 
-    const isApprover = !!(emp.is_approver_manager || emp.is_approver_finance || emp.is_approver_hr);
-    const ttl = isApprover ? APPROVER_TTL_MS : EMPLOYEE_TTL_MS;
+    const ttl = SESSION_TTL_MS;
     const token = await signToken(emp.id, ttl);
 
     let org = null;

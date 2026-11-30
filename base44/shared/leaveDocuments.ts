@@ -48,13 +48,26 @@ export async function saveLeaveDocument(base44, { writeKey, verify }, body) {
   return { doc_ref: ref };
 }
 
-/** هل المستند مرتبط بطلب إجازة موظف من نفس المنشأة؟ (لفتحه بجلسة مُفوّضة) */
-export async function companyOwnsLeaveDocument(base44, employee, ref) {
+/**
+ * هل المستند مرتبط بطلب إجازة موظف من نفس المنشأة؟ (لفتحه بجلسة مُفوّضة)
+ * كان الفحص على `settlement_pdf_url` فقط، فلا يُعثر على التقرير الطبي المحفوظ في
+ * `medical_report_url` فيُرفض فتحه. و`directReportsOnly` تمنح المدير المباشر فتح
+ * تقرير طلب موظف يتبعه (نفس نطاق approvalQueue) لا طلبات بقية الشركة.
+ */
+export async function companyOwnsLeaveDocument(base44, employee, ref, { directReportsOnly = false } = {}) {
   const unified = String(employee?.unified_number || '').trim();
   if (!unified || typeof ref !== 'string' || !ref) return false;
-  const page = await base44.asServiceRole.entities.LeaveRequest.filter({ settlement_pdf_url: ref }, { limit: 1, fields: ['employee_id'] });
-  const leave = (Array.isArray(page) ? page : page?.items || [])[0];
-  if (!leave?.employee_id) return false;
-  const owner = await base44.asServiceRole.entities.Employee.get(leave.employee_id);
-  return String(owner?.unified_number || '').trim() === unified;
+  const page = await base44.asServiceRole.entities.LeaveRequest.filter(
+    { $or: [{ medical_report_url: ref }, { settlement_pdf_url: ref }] },
+    { limit: 5, fields: ['employee_id'] }
+  );
+  const rows = Array.isArray(page) ? page : page?.items || [];
+  for (const leave of rows) {
+    if (!leave?.employee_id) continue;
+    const owner = await base44.asServiceRole.entities.Employee.get(leave.employee_id);
+    if (String(owner?.unified_number || '').trim() !== unified) continue;
+    if (directReportsOnly && String(owner?.manager_id || '') !== String(employee?.id || '')) continue;
+    return true;
+  }
+  return false;
 }

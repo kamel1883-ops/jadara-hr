@@ -28,8 +28,9 @@ import {
  * ونتحقق من التحدي الموقّع ومن rpId ومن توقيع الجهاز على الخادم.
  */
 
-const APPROVER_TTL_MS = 8 * 3600 * 1000;
-const EMPLOYEE_TTL_MS = 30 * 24 * 3600 * 1000;
+// جلسة موحّدة (٣٠ يوماً) للموظف والمدير المباشر وموارد البشرية — انظر verifyEmployeePortal:
+// جلسة المعتمِد القصيرة (٨ ساعات) كانت تُخرج المدير من البوابة كل يوم رغم الدخول بالبصمة.
+const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 // سقف مرتفع لكل شبكة — الشركة كلها تدخل من عنوان واحد صباحاً
 const rl = createRateLimiter(10 * 60 * 1000, 300);
 
@@ -54,8 +55,7 @@ function hostFromRequest(req: Request): { rpId: string; origin: string } {
 }
 
 async function issueSession(base44: any, emp: any) {
-  const isApprover = !!(emp.is_approver_manager || emp.is_approver_finance || emp.is_approver_hr);
-  const ttl = isApprover ? APPROVER_TTL_MS : EMPLOYEE_TTL_MS;
+  const ttl = SESSION_TTL_MS;
   const token = await signToken(emp.id, ttl);
   let org: any = null;
   try { org = await organizationForEmployee(base44, emp); } catch { org = null; }

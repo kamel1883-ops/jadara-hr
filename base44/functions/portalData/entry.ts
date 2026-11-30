@@ -314,8 +314,12 @@ export default async function (req) {
       if (!validVaultRef(docRef))
         return Response.json({ ok: false, error: "doc_ref_required" }, { status: 400 });
       const ownsDocument = await employeeOwnsDocument(base44, emp, docRef);
-      const managesLeave = !ownsDocument && canManageLeaveDocuments(emp)
-        && await companyOwnsLeaveDocument(base44, emp, docRef);
+      // المدير المباشر يعتمد إجازة موظفه، فيجب أن يفتح تقريره الطبي المرفق؛
+      // نطاقه محصور بموظفي إدارته، وموارد البشرية/المفوّض بنطاق الشركة.
+      const canHr = canManageLeaveDocuments(emp);
+      const canManager = !!emp.is_approver_manager;
+      const managesLeave = !ownsDocument && (canHr || canManager)
+        && await companyOwnsLeaveDocument(base44, emp, docRef, { directReportsOnly: !canHr });
       if (!ownsDocument && !managesLeave)
         return Response.json({ ok: false, error: 'not_found' }, { status: 404 });
       try {

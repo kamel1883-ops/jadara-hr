@@ -17,7 +17,9 @@ export default function MedicalReportsDialog({ employee, isAr = true, session = 
     try {
       const result = await medicalReportRequest(employee.id, { action: 'list', cursor }, session);
       if (current !== generation.current) return;
-      setData(previous => ({ ...result, items: cursor ? [...new Map([...previous.items, ...result.items].map(row => [row.doc_ref, row])).values()] : result.items }));
+      // حماية من شكل رد غير متوقع: أي رد بلا items كان يُسقط الشاشة كاملة (صفحة بيضاء)
+      const rows = Array.isArray(result?.items) ? result.items : [];
+      setData(previous => ({ ...result, items: cursor ? [...new Map([...(previous.items || []), ...rows].map(row => [row.doc_ref, row])).values()] : rows }));
     } catch (err) { if (current === generation.current) setError(medicalReportError(err, isAr)); }
     finally { if (current === generation.current) setBusy(false); }
   };
@@ -34,7 +36,7 @@ export default function MedicalReportsDialog({ employee, isAr = true, session = 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <MedicalReportRows items={data.items} employeeId={employee?.id} session={session} isAr={isAr} />
       {busy && <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{isAr ? 'جارٍ فحص التقارير...' : 'Loading reports...'}</div>}
-      {!busy && !error && !data.warning && !data.items.length && <p className="text-sm text-muted-foreground">{isAr ? 'لم يُعثر على تقارير طبية محفوظة لهذا الموظف.' : 'No stored medical reports were found for this employee.'}</p>}
+      {!busy && !error && !data.warning && !(data.items || []).length && <p className="text-sm text-muted-foreground">{isAr ? 'لم يُعثر على تقارير طبية محفوظة لهذا الموظف.' : 'No stored medical reports were found for this employee.'}</p>}
       {data.has_more && <Button variant="outline" disabled={busy} onClick={() => load(data.next_cursor)}>{isAr ? 'تحميل المزيد' : 'Load more'}</Button>}
     </DialogContent>
   </Dialog>;
