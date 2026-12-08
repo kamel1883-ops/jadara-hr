@@ -56,7 +56,6 @@ export default function CompanyForgotPassword() {
     setError("");
     const u = unified.replace(/\D/g, "");
     if (!/^7\d{9}$/.test(u)) { setError(t.errUnified); return; }
-    if (!captchaToken) { setError(t.errCaptcha); return; }
     const em = email.trim().toLowerCase();
     setLoading(true);
     try {
@@ -110,8 +109,8 @@ export default function CompanyForgotPassword() {
                 className="pl-10 h-12" dir="ltr" required />
             </div>
           </div>
-          <TurnstileWidget onToken={setCaptchaToken} className="flex justify-center" />
-          <Button type="submit" className="w-full h-12 font-medium" disabled={loading || !captchaToken}>
+          <TurnstileWidget soft onToken={setCaptchaToken} className="flex justify-center" />
+          <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
             {loading ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {t.sending}</>) : t.submit}
           </Button>
           <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex gap-2">

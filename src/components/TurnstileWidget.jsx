@@ -20,9 +20,10 @@ function loadScript() {
   return scriptPromise;
 }
 
-// لا يوجد أي رمز تخطٍّ للتحقق البشري: عند تعذّر تحميل الودجة لا يُرسَل رمز،
-// فيرفض الخادم الطلب ويُطلب من المستخدم إعادة المحاولة بعد التحقق من الاتصال.
-export default function TurnstileWidget({ onToken, className }) {
+// عند تعذّر تحميل الودجة (شبكة/حجب/إضافة متصفح) لا يُرسَل أي رمز.
+// في وضع soft (بوابة الشركات) لا يُحجب الدخول: يُرسَل الطلب بلا رمز ويحكم الخادم
+// بحدّ المحاولات. في الوضع الصارم تظهر رسالة إعادة المحاولة.
+export default function TurnstileWidget({ onToken, className, soft = false }) {
   const { lang } = useI18n();
   const isAr = lang === "ar";
   const ref = useRef(null);
@@ -76,6 +77,26 @@ export default function TurnstileWidget({ onToken, className }) {
   }, [onToken, attempt]);
 
   if (failed) {
+    if (soft) {
+      return (
+        <div className={className}>
+          <div className="flex items-center justify-between gap-2 px-1 py-1 text-xs text-muted-foreground">
+            <span>
+              {isAr
+                ? "تعذّر تحميل التحقق البشري — يمكنك المتابعة."
+                : "Human verification unavailable — you can continue."}
+            </span>
+            <button
+              type="button"
+              className="shrink-0 font-semibold underline"
+              onClick={() => { setFailed(false); setAttempt((a) => a + 1); }}
+            >
+              {isAr ? "إعادة المحاولة" : "Retry"}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className={className}>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">

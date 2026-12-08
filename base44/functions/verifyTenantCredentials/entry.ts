@@ -17,9 +17,11 @@ export default async function (req) {
     let body = {};
     try { body = await req.json(); } catch {}
 
-    // تحقق بشري إلزامي — يمنع الاستعراض الآلي لبريد المنشآت وأرقامها الموحدة.
-    const turnstileOk = await verifyTurnstile(String(body.turnstileToken || ''));
-    if (!turnstileOk) {
+    // تحقق بشري عند توفّر رمزه فقط: إن تعذّر تحميل الودجة عند العميل (شبكة/حجب)
+    // يُكمل الطلب بلا رمز، ويبقى حدّ المحاولات أعلاه هو صمّام الأمان ضد الاستعراض الآلي.
+    // أما الرمز المُرسَل فيُتحقق منه فعلياً لدى Cloudflare ولا يُقبل إن كان غير صالح.
+    const token = String(body.turnstileToken || '');
+    if (token && !(await verifyTurnstile(token))) {
       return Response.json({ valid: false, captcha: false });
     }
 
