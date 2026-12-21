@@ -11,7 +11,7 @@ export default function SubscriptionContractDoc({ company = {}, owner = { full_n
   const cDate = date || new Date().toISOString().slice(0, 10);
   const bd = computeBreakdown({ tier, quotedAmount: quotedAmount || company?.quoted_amount || 0, discountPercent: discountPercent || company?.discount_percent || 0, discountCode: discountCode || company?.discount_code || "", excludeSetup: isRenewal });
   // بنود خاصة بعميل محدّد — تظهر في عقده فقط دون بقية المنشآت
-  const isAlMoied = String(company?.unified_number || "") === "7001838478" && String(company?.name || "").includes("معيض");
+  const hasSpecialTerms = Boolean(company?.special_contract_terms);
   const fmt = (d) => {
     try {
       const dt = new Date(d);
@@ -133,7 +133,7 @@ export default function SubscriptionContractDoc({ company = {}, owner = { full_n
           يوافق الطرف الثاني على أن يحق للطرف الأول (منصة «جداره») إدراج اسم منشأته وشعارها ضمن قائمة عملائها وفي ملفها التعريفي والمحتوى التسويقي الخاص بها، وذلك لأغراض التحسين من الملف التعريفي لمنصة «جداره» فقط لا غير. ويُقرّ الطرف الثاني بأن هذا الإدراج لا يُنشئ أي التزام أو مسؤولية أو أثراً قانونياً على منصة «جداره» من قِبَله، ولا يُعدّ شراكة قانونية أو توكيلاً، وعلى ألّا يشكّل ذلك أي خلل أو التزام أو تعدي قانوني على «جداره» من قِبَل الطرف الثاني.
         </Clause>
 
-        {isAlMoied && (
+        {hasSpecialTerms && (
           <>
             <Clause n="12" title="الدعم الفني المخصّص للطرف الثاني">
               التزاماً بما ورد في المادتين 8 و10 من هذا العقد، يلتزم الطرف الأول بتقديم الدعم الفني اللازم لمنشأة <b>{company?.name}</b> بكافة ما تتطلّبه تشغيل المنصة لديها ومواكبة احتياجاتها التقنية والفنية، وذلك ضمن نطاق رسوم الاشتراك السنوي المبرم بين الطرفين دون رسوم إضافية على هذا الدعم.
@@ -145,7 +145,7 @@ export default function SubscriptionContractDoc({ company = {}, owner = { full_n
           </>
         )}
 
-        <Clause n={isAlMoied ? 14 : 12} title="حل النزاعات">
+        <Clause n={hasSpecialTerms ? 14 : 12} title="حل النزاعات">
           أي نزاع ينشأ حول تفسير أو تنفيذ هذا العقد، وتعذّر حله ودياً بين الطرفين، يُحال إلى الجهات النظامية المختصة في المملكة العربية السعودية لفضّه وفقاً للأنظمة المعمول بها.
         </Clause>
 

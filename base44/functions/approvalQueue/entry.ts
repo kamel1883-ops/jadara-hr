@@ -76,7 +76,7 @@ export default async function (req) {
     }));
 
     // ميزات شركة آل معيض حصراً: متابعة حضور جميع موظفي الشركة وسجل طلباتهم.
-    // مقيّدة بالرقم الموحّد 7001838478 وبموظف بعينه (رقم الهوية) — لا تمنح أي شركة أخرى.
+    // مقيّدة بالرقم الموحّد المحفوظ في أسرار التطبيق وبموظف بعينه (رقم الهوية) — لا تمنح أي شركة أخرى.
     const alMoiedSupervisor = isAlMoiedSupervisor({ ...myEmp, unified_number: myUn || myEmp.unified_number });
     const supervisorPayload = async () => {
       if (!alMoiedSupervisor) return {};

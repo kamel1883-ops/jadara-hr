@@ -11,7 +11,7 @@ import { notifyApproverForStatus } from "../../shared/approverNotify.ts";
 import { getDocumentLinkInCompany, buildDownloadUrl, storeDocument } from "../../shared/vaultClient.ts";
 import { vaultErrorCode, vaultErrorStatus } from "../../shared/vaultErrors.ts";
 import { saveLeaveDocument, canManageLeaveDocuments, companyOwnsLeaveDocument } from "../../shared/leaveDocuments.ts";
-import { tenantKeysForEmployee } from "../../shared/vaultIdentity.ts";
+import { tenantKeysForEmployee } from "../../shared/vaultIdentity.ts"; import { isAlMoiedSupervisor } from "../../shared/alMoied.ts";
 import { closeStaleOpenAttendance } from "../../shared/autoCloseAttendance.ts";
 import { employeeOwnsDocument, validVaultRef } from "../../shared/vaultAuthorization.ts";
 import {
@@ -240,7 +240,7 @@ export default async function (req) {
           } catch {}
         }
       }
-      const publicEmployee = { ...(emp || {}) };
+      const publicEmployee = { ...(emp || {}), al_moied_supervisor: isAlMoiedSupervisor({ ...(emp || {}), unified_number: emp?.unified_number || bagForFetch?.unified }) };
       delete publicEmployee.portal_password_hash;
       delete publicEmployee.portal_password_salt;
       // إغلاق أي سجل مفتوح منسي من أيام سابقة، وإعادة الجلب لعرض الحالة المغلقة فوراً.

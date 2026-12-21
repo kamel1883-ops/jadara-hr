@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
 import { createRateLimiter } from "../../shared/turnstile.ts";
+import { allowPersistent } from "../../shared/persistentRateLimit.ts";
 
 // تقييد المعدّل لكل IP لمنع الإجهاد الآلي واستنزاف أرصدة الذكاء الاصطناعي (5 رسائل / 10 د)
 const limiter = createRateLimiter(10 * 60 * 1000, 5);
@@ -17,6 +18,13 @@ export default async function (req) {
     // حماية تقييد المعدّل قبل استدعاء LLM — تحقق آجل من IP لمنع استنزاف الأرصدة
     const ip = limiter.clientIp(req);
     if (limiter.rateLimited(ip)) {
+      return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
+    }
+    // حدود دائمة (لا تزول بإعادة تشغيل الخادم): لكل IP + سقف يومي عام للأرصدة
+    if (!(await allowPersistent(base44, "public_assistant_ip:" + ip, 5, 10 * 60 * 1000))) {
+      return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
+    }
+    if (!(await allowPersistent(base44, "public_assistant_global", 500, 24 * 60 * 60 * 1000))) {
       return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
     }
 

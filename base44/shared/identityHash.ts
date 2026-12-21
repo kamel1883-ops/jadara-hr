@@ -14,7 +14,8 @@ export function idDigits(value: any): string {
 
 function pepper(): string {
   const key = String(secrets.get("VAULT_API_KEY") || "");
-  return key || "jadara-portal-identity";
+  if (!key) throw new Error("VAULT_API_KEY is not configured");
+  return key;
 }
 
 export async function nationalIdHash(raw: any): Promise<string> {

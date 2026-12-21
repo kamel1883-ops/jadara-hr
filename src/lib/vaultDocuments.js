@@ -62,14 +62,14 @@ export async function archiveBlobToVault(blob, { fileName = "document.pdf", mime
 
 /** يرفع ملف مرفق (File) إلى الخزنة ويعيد رمز المستند doc_ref.
  *  سير المرشحين (applicant_cv) تُرفع عبر دالة عامة منفصلة (لا تتطلب تسجيل دخول). */
-export async function uploadFileToVault(file, { empRef = null, docType = "attachment" } = {}) {
+export async function uploadFileToVault(file, { empRef = null, docType = "attachment", captcha = "" } = {}) {
   if (!file) return null;
   try {
     const fileBase64 = await blobToBase64(file);
     const isApplicantCv = docType === "applicant_cv";
     const fnName = isApplicantCv ? "publicApplicantCvUpload" : "vaultProxy";
     const payload = isApplicantCv
-      ? { fileBase64, fileName: file.name || "cv", mimeType: file.type || "application/octet-stream" }
+      ? { fileBase64, fileName: file.name || "cv", mimeType: file.type || "application/octet-stream", captcha }
       : { action: "storeDocument", fileBase64, fileName: file.name || "attachment", mimeType: file.type || "application/octet-stream", empRef, docType };
     const res = await base44.functions.invoke(fnName, payload);
     const data = res?.data?.data || res?.data || {};

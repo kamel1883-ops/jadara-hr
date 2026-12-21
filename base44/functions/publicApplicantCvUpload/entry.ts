@@ -7,7 +7,9 @@
  * التحقق الصارم: PDF/DOC/DOCX فقط، حجم ≤5MB، تطابق MIME مع الامتداد.
  */
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
+import { verifyTurnstile, createRateLimiter } from "../../shared/turnstile.ts";
 
+const limiter = createRateLimiter(10 * 60 * 1000, 5); // 5 رفعات / 10 دقائق لكل IP
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 
 const EXT_MIME: Record<string, string[]> = {
@@ -26,8 +28,15 @@ function decodeBase64(b64: string): Uint8Array {
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+    if (limiter.rateLimited(limiter.clientIp(req))) {
+      return Response.json({ error: "rate_limited" }, { status: 429 });
+    }
     const body = await req.json();
-    const { fileBase64, fileName, mimeType } = body;
+    const { fileBase64, fileName, mimeType, captcha } = body;
+
+    if (!(await verifyTurnstile(String(captcha || "")))) {
+      return Response.json({ error: "captcha_failed" }, { status: 400 });
+    }
 
     if (!fileBase64 || !fileName) {
       return Response.json({ error: "missing_file" }, { status: 400 });

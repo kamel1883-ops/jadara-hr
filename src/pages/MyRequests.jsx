@@ -36,7 +36,6 @@ import { cn } from "@/lib/utils";
 import { leaveTypeLabel, formatCurrency, attendanceDisplayStatus, attendanceOpDate, attendanceElapsedMs, formatWorkDuration } from "@/lib/hr";
 import OnDutyTimer from "@/components/OnDutyTimer";
 import { badge } from "@/lib/approvals";
-import { isAlMoiedSupervisorSession } from "@/lib/alMoied";
 import { StoredDocButton } from "@/components/VaultDocLink";
 import { entitledLeaveDays, usedLeaveTotal } from "@/lib/leaveBalance";
 import { computeSettlement } from "@/lib/eos";
@@ -365,7 +364,7 @@ export default function MyRequests() {
 
     // متابعة موظفي الشركة (حضور الجميع + سجل كل الطلبات) — ميزة شركة آل معيض حصراً
     // بمعرّف المنشأة ورقم الهوية، والتحقق النهائي على الخادم أيضاً.
-    const alMoiedSupervisor = isAlMoiedSupervisorSession(employee, org);
+    const alMoiedSupervisor = Boolean(employee?.al_moied_supervisor);
     const hasApprovals = Boolean(employee.is_approver_manager || employee.is_approver_finance || employee.is_approver_hr || alMoiedSupervisor);
     const isOwner = employee.role_level === "owner";
     // مصفوفة الصلاحيات — تتحكم بإظهار أقسام البوابة للموظف. فارغة = كل الأقسام (افتراضي).

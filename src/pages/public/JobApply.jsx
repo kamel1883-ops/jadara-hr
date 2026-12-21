@@ -10,6 +10,7 @@ import Logo from "@/components/Logo";
 import { useToast } from "@/components/ui/use-toast";
 import { Briefcase } from "lucide-react";
 import { uploadFileToVault } from "@/lib/vaultDocuments";
+import TurnstileWidget from "@/components/TurnstileWidget";
 
 export default function JobApply() {
   const { id } = useParams();
@@ -19,6 +20,7 @@ export default function JobApply() {
   const [done, setDone] = useState(false);
   const [form, setForm] = useState({ full_name: "", email: "", phone: "", nationality: "", qualifications: "", experience_years: 0, notes: "" });
   const [cvFile, setCvFile] = useState(null);
+  const [captcha, setCaptcha] = useState("");
   const { toast } = useToast();
 
   useEffect(() => {
@@ -44,7 +46,8 @@ export default function JobApply() {
           toast({ title: "حجم الملف كبير", description: "الحد الأقصى 5 ميجابايت", variant: "destructive" });
           setSubmitting(false); return;
         }
-        cv_url = await uploadFileToVault(cvFile, { docType: "applicant_cv" }) || "";
+        if (!captcha) { toast({ title: "يرجى إكمال التحقق البشري", variant: "destructive" }); setSubmitting(false); return; }
+        cv_url = await uploadFileToVault(cvFile, { docType: "applicant_cv", captcha }) || "";
         if (!cv_url) { toast({ title: "تعذر رفع السيرة الذاتية", description: "حاول مرة أخرى أو تواصل مع الدعم", variant: "destructive" }); setSubmitting(false); return; }
       }
       await base44.entities.JobApplication.create({
@@ -83,6 +86,7 @@ export default function JobApply() {
             <div><Label>المؤهلات</Label><Textarea rows={2} value={form.qualifications} onChange={(e) => set("qualifications", e.target.value)} /></div>
             <div><Label>ملاحظات</Label><Textarea rows={2} value={form.notes} onChange={(e) => set("notes", e.target.value)} /></div>
             <div><Label>السيرة الذاتية (PDF/Word)</Label><input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setCvFile(e.target.files?.[0] || null)} className="text-sm block w-full border rounded-md p-2" /></div>
+            {cvFile && <TurnstileWidget onToken={setCaptcha} />}
             <Button onClick={submit} disabled={submitting} className="w-full">{submitting ? "جارٍ التقديم..." : "تقديم الطلب"}</Button>
           </div>
         </Card>

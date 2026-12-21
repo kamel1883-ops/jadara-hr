@@ -4,6 +4,7 @@ import { resolveBranchSchedule } from "../../shared/branchSchedule.ts";
 import { closeStaleOpenAttendance } from "../../shared/autoCloseAttendance.ts";
 import { relyingParty, newChallenge, signChallenge, verifyChallenge, verifyAssertion } from "../../shared/webauthn.ts";
 import { isAlMoiedSupervisor } from "../../shared/alMoied.ts";
+import { secrets } from "base44:runtime";
 // تُحمَّل مكتبة الدفع ديناميكياً داخل getVapid/sendWebPush فقط،
 // حتى تبقى بقية أفعال الدالة (mine/request/status) تعمل لو تعذّر تحميلها.
 
@@ -124,6 +125,10 @@ async function resolveTenantForUser(base44: any, user: any) {
 // إشعارات الويب (Web Push): تصل للجوال والتطبيق مغلق بلا حساب تطبيق ولا بريد.
 // الموظف يفعّلها مرة من بوابة الموظف بعد الدخول برقم هويته، ويُربط اشتراكه بسجل الموظف.
 function envVar(name: string): string {
+  try {
+    const s = String(secrets.get(name) || "");
+    if (s) return s;
+  } catch {}
   try {
     const deno: any = (globalThis as any).Deno;
     if (deno?.env?.get) return String(deno.env.get(name) || "");

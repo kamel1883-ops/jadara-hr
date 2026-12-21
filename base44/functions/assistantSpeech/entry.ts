@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { createRateLimiter } from '../../shared/turnstile.ts';
+import { allowPersistent } from '../../shared/persistentRateLimit.ts';
 
 // نطق ردود مساعد جداره صوتياً — عملية ضيقة محددة: صوت ثابت ("storm") ونص محدود الطول
 // ولغات مسموحة فقط، مع تقييد معدّل لكل IP لمنع استنزاف أرصدة التوليد الصوتي.
@@ -10,7 +11,15 @@ const MAX_CHARS = 700;
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    if (RL.rateLimited(RL.clientIp(req))) return Response.json({ error: 'rate_limited' }, { status: 429 });
+    const ip = RL.clientIp(req);
+    if (RL.rateLimited(ip)) return Response.json({ error: 'rate_limited' }, { status: 429 });
+    // حدود دائمة (لا تزول بإعادة تشغيل الخادم): لكل IP + سقف يومي عام للأرصدة
+    if (!(await allowPersistent(base44, 'assistant_speech_ip:' + ip, 25, 10 * 60 * 1000))) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
+    if (!(await allowPersistent(base44, 'assistant_speech_global', 300, 24 * 60 * 60 * 1000))) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const text = String(body.text || '').trim().slice(0, MAX_CHARS);
