@@ -68,6 +68,7 @@ export default function PayPalCheckout({ employeeCount, discountCode, tenantId, 
             action: "create",
             employee_count: employeeCount,
             discount_code: discountCode || undefined,
+            tenant_id: tenantId,
           });
           if (!r?.data?.ok) throw new Error(r?.data?.error || "create_failed");
           return r.data.id;

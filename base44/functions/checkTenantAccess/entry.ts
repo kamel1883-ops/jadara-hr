@@ -27,7 +27,8 @@ export default async function (req) {
     );
     if (!t) return Response.json({ ok: false, error: "not_activated" });
 
-    return Response.json({ ok: true, tenant_name: t.name, status: t.status });
+    // ردّ عام فقط: لا يُكشف اسم المنشأة ولا حالة اشتراكها لهذا المسار العام (منع تعداد العملاء)
+    return Response.json({ ok: true });
   } catch (error) {
     return Response.json({ ok: false, error: error.message }, { status: 500 });
   }

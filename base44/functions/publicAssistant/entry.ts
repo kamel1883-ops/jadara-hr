@@ -38,7 +38,7 @@ export default async function (req) {
       { role: "user", content: message },
     ];
 
-    const res = await base44.integrations.Core.InvokeLLM({
+    const res = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: msgs.map((m) => m.role + ":\n" + m.content).join("\n\n"),
       model: "automatic",
     });

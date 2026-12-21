@@ -1244,8 +1244,8 @@ export default async function (req) {
       } else if (orgForWp?.workplace_lat != null && orgForWp?.workplace_lat !== "" && orgForWp?.workplace_lng != null && orgForWp?.workplace_lng !== "") {
         wpLat = Number(orgForWp.workplace_lat); wpLng = Number(orgForWp.workplace_lng); wpRadius = Number(orgForWp.workplace_radius) || 50;
       }
-      if (hasCoords && wpLat != null && wpLng != null) {
-        const d = haversineMeters(sentLat, sentLng, wpLat, wpLng);
+      if (wpLat != null && wpLng != null && !hasCoords) return Response.json({ ok: false, error: "location_required" }, { status: 400 });
+      if (wpLat != null && wpLng != null) { const d = haversineMeters(sentLat, sentLng, wpLat, wpLng);
         const tol = locationToleranceMeters(sentAcc);
         const allowed = wpRadius + tol;
         if (d > allowed) {

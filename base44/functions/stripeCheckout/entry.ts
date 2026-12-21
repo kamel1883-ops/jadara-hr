@@ -57,6 +57,7 @@ export default async function (req) {
       const amountHalala = Math.round(amountSar * 100); // SAR → halalas (أصغر وحدة)
 
       const tenant_id = String(body.tenant_id || '').trim();
+      if (!tenant_id) return Response.json({ error: 'tenant_required' }, { status: 400 });
       const params = new URLSearchParams();
       params.set('amount', String(amountHalala));
       params.set('currency', 'sar');
@@ -112,6 +113,11 @@ export default async function (req) {
       });
       const pi = await piRes.json();
       if (!piRes.ok) return Response.json({ error: pi?.error?.message || 'stripe_retrieve_failed' }, { status: 502 });
+      // ربط الدفع بالمنشأة: العملية يجب أن تكون أُنشئت لهذه المنشأة تحديداً (metadata يُضبط خادمياً عند الإنشاء)
+      if (String(pi?.metadata?.tenant_id || '') !== tenant_id)
+        return Response.json({ error: 'payment_tenant_mismatch' }, { status: 403 });
+      if (String(pi?.currency || '').toLowerCase() !== 'sar')
+        return Response.json({ error: 'currency_mismatch' }, { status: 400 });
       if (pi.status !== 'succeeded')
         return Response.json({ error: 'payment_not_completed', status: pi.status }, { status: 402 });
 
@@ -124,8 +130,11 @@ export default async function (req) {
 
       // منع التكرار: إن وُجد اشتراك بنفس معرّف عملية Stripe، لا نعيد الفعّل
       const existing = await base44.asServiceRole.entities.Subscription.filter({ notes: pi_id });
-      if (existing && existing.length)
+      if (existing && existing.length) {
+        if (String(existing[0]?.tenant_id || '') !== tenant_id)
+          return Response.json({ error: 'payment_already_used' }, { status: 409 });
         return Response.json({ ok: true, tenant_id, already: true, capture_id: pi_id, paid });
+      }
 
       const today = new Date();
       const subEnd = new Date(today);

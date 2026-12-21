@@ -88,6 +88,9 @@ export default async function (req) {
       // نحوّل إلى دولار لإرساله لـ PayPal (حساب Live لا يدعم SAR)
       const amountUsd = amount / SAR_PER_USD;
 
+      const tenant_id = String(body.tenant_id || '').trim();
+      if (!tenant_id) return Response.json({ error: 'tenant_required' }, { status: 400 });
+
       const token = await accessToken();
       const orderRes = await fetch(`${baseApi()}/v2/checkout/orders`, {
         method: 'POST',
@@ -97,6 +100,7 @@ export default async function (req) {
           purchase_units: [{
             amount: { currency_code: 'USD', value: amountUsd.toFixed(2) },
             description: `Jadara annual subscription — ${tier.tier}`,
+            custom_id: tenant_id,
           }],
         }),
       });
@@ -137,6 +141,15 @@ export default async function (req) {
         : (tier ? tier.yearly : 0);
 
       const token = await accessToken();
+      // ربط الطلب بالمنشأة قبل الالتقاط: custom_id يُضبط خادمياً عند الإنشاء
+      const ordRes = await fetch(`${baseApi()}/v2/checkout/orders/${encodeURIComponent(order_id)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const ord = await ordRes.json();
+      if (!ordRes.ok)
+        return Response.json({ error: ord?.message || 'paypal_order_failed' }, { status: 502 });
+      if (String(ord?.purchase_units?.[0]?.custom_id || '') !== tenant_id)
+        return Response.json({ error: 'payment_tenant_mismatch' }, { status: 403 });
       const capRes = await fetch(`${baseApi()}/v2/checkout/orders/${encodeURIComponent(order_id)}/capture`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -161,8 +174,11 @@ export default async function (req) {
 
       // منع التكرار: إن وُجد اشتراك بنفس معرّف عملية PayPal، لا نعيد الفعّل
       const existing = await base44.asServiceRole.entities.Subscription.filter({ notes: captureId });
-      if (existing && existing.length)
+      if (existing && existing.length) {
+        if (String(existing[0]?.tenant_id || '') !== tenant_id)
+          return Response.json({ error: 'payment_already_used' }, { status: 409 });
         return Response.json({ ok: true, tenant_id, already: true, capture_id: captureId, paid });
+      }
 
       const today = new Date();
       const subEnd = new Date(today);
