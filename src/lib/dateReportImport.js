@@ -153,43 +153,14 @@ async function localRows(file) {
 
 /* ── قراءة PDF/الصور ─────────────────────────────────────────── */
 
-const RAW_SCHEMA = {
-  type: "object",
-  properties: {
-    rows: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          national_id: { type: "string", description: "رقم الهوية أو الإقامة كما هو (10 أرقام)" },
-          date_raw: { type: "string", description: "تاريخ الانتهاء كما هو مكتوب في الملف تماماً، دون تحويل" },
-        },
-      },
-    },
-  },
-};
-
-function labelOf(kind) {
-  return kind === "contract" ? "تاريخ نهاية العقد" : "تاريخ انتهاء الهوية أو الإقامة";
-}
-
-async function recordsFromAI(url, kind) {
-  const prompt = `هذا ملف يخص موظفي منشأة. استخرج لكل صف موجود: رقم الهوية الوطنية أو رقم الإقامة (10 أرقام)، و${labelOf(kind)} كما هو مكتوب في الملف تماماً (date_raw) دون تحويله ولا تفسيره — سواء كان ميلادياً أو هجرياً. لا تختلق أي رقم أو تاريخ غير موجود في الملف.`;
-
-  let rows = [];
+async function recordsFromAI(fileUri, kind) {
   try {
-    const res = await base44.integrations.Core.ExtractDataFromUploadedFile({ file_url: url, json_schema: RAW_SCHEMA });
-    const out = res?.output;
-    rows = Array.isArray(out) ? out : (out?.rows || []);
-  } catch { rows = []; }
-
-  if (!rows.length) {
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt, file_urls: [url], response_json_schema: RAW_SCHEMA,
-    });
-    rows = res?.rows || [];
+    const res = await base44.functions.invoke("extractEmployeeExpiryDates", { file_uri: fileUri, kind });
+    const rows = res?.data?.rows;
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
   }
-  return rows;
 }
 
 /**
@@ -205,8 +176,7 @@ export async function extractDatesFromFile(file, kind) {
   }
 
   const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-  const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri, expires_in: 900 });
-  const aiRows = await recordsFromAI(signed_url, kind);
+  const aiRows = await recordsFromAI(file_uri, kind);
 
   let hijriCount = 0;
   const records = [];

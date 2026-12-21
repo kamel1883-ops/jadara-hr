@@ -46,8 +46,8 @@ export function useSpeechOutput({ onEnded, lang = "ar" } = {}) {
     try {
       setSpeaking(true);
       const { base44 } = await import("@/api/base44Client");
-      const res = await base44.integrations.Core.GenerateSpeech({ text, language_code: lang, voice: "storm" });
-      const url = res?.url || res?.data?.url;
+      const res = await base44.functions.invoke("assistantSpeech", { text, lang });
+      const url = res?.data?.url;
       if (!url) { setSpeaking(false); return; }
       if (!audioRef.current) {
         audioRef.current = new Audio();

@@ -171,15 +171,14 @@ export default function EmployeeForm({ open, onClose, onSaved, employee, unified
     setGenerating(true);
     try {
       const role = ROLE_LABELS[isAr ? "ar" : "en"][form.role_level] || form.role_level || "";
-      const prompt = isAr
-        ? `اكتب وصفاً وظيفياً احترافياً ومفصلاً باللغة العربية لموظف يشغل المسمى الوظيفي "${form.position || role}" في إدارة "${form.department || "غير محددة"}" بمستوى وظيفي "${role}". ` +
-          `يتضمن: ملخصاً موجزاً للدور، ثم المهام والمسؤوليات الرئيسية (٦ إلى ٨ نقاط واضحة)، ثم المؤهلات والمهارات المطلوبة، ثم المهارات المرغوبة، ثم الجهات التي يتعامل معها داخل وخارج المنشأة. ` +
-          `اكتب النص مباشرة دون مقدمات، واستخدم نقاطاً مرقمة واضحة، واجعله جاهزاً للتعديل.`
-        : `Write a professional, detailed job description for an employee holding the job title "${form.position || role}" in the "${form.department || "unspecified"}" department at "${role}" role level. ` +
-          `Include: a brief role summary, main duties and responsibilities (6 to 8 clear points), required qualifications and skills, desirable skills, and internal/external contacts. ` +
-          `Write the text directly with no preamble, use clear numbered bullet points, make it ready to edit.`;
-      const res = await base44.integrations.Core.InvokeLLM({ prompt });
-      const text = typeof res === "string" ? res : (res?.response || res?.text || "");
+      const res = await base44.functions.invoke("generateJobDescription", {
+        scope: "employee",
+        position: form.position || role,
+        department: form.department || "",
+        role_level: form.role_level || "",
+        lang: isAr ? "ar" : "en",
+      });
+      const text = res?.data?.text || "";
       if (text && String(text).trim()) set("job_description", String(text).trim());
     } finally { setGenerating(false); }
   };

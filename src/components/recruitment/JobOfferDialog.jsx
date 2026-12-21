@@ -118,38 +118,19 @@ export default function JobOfferDialog({ open, onOpenChange, applicant, job }) {
   const [downloading, setDownloading] = useState(false);
   const genToken = useRef(0);
 
-  const buildPrompt = (idn) => {
-    const who = idn.establishment || "";
-    if (isAr) {
-      return "اكتب نص عرض وظيفي رسمي بالعربية الفصحى، من غير عنوان ومن غير جدول. " +
-        "المنشأة: " + who + ". " +
-        "المرشح: " + (applicant?.full_name || "") + ". " +
-        "الوظيفة: " + (job?.title || "") + ". " +
-        (job?.department ? "الإدارة: " + job.department + ". " : "") +
-        "لا تذكر مدة العقد ولا الراتب ولا البدلات ولا عدد أيام الإجازة ولا التأمين، لأن مسؤول الموارد البشرية يثبّتها في جدول مستقل. " +
-        "لا تخترع بنوداً مالية أو نسباً. لا تستخدم أقواساً. اختم بطلب الرد عبر البريد الإلكتروني. أعد JSON فيه الحقل body فقط.";
-    }
-    return "Write a formal Arabic job-offer letter with no heading and no table. " +
-      "Establishment: " + who + ". Candidate: " + (applicant?.full_name || "") + ". Role: " + (job?.title || "") + ". " +
-      (job?.department ? "Department: " + job.department + ". " : "") +
-      "Do not mention contract length, salary, allowances, leave days, or insurance, because HR fixes those in a separate table. " +
-      "Do not invent financial terms or percentages. Do not use parentheses. Close by asking for a reply by email. Return JSON with a body field only.";
-  };
-
   const generate = async (idn) => {
     const token = ++genToken.current;
     setGenerating(true);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: buildPrompt(idn),
-        response_json_schema: {
-          type: "object",
-          properties: { body: { type: "string" } },
-          required: ["body"],
-        },
+      const res = await base44.functions.invoke("generateJobOffer", {
+        establishment: idn?.establishment || "",
+        applicant_name: applicant?.full_name || "",
+        job_title: job?.title || "",
+        department: job?.department || "",
+        lang: isAr ? "ar" : "en",
       });
       if (genToken.current !== token) return;
-      const text = offerText(res);
+      const text = offerText(res?.data);
       if (text) setBody(text);
       else toast({ title: t.genFail, variant: "destructive" });
     } catch (e) {

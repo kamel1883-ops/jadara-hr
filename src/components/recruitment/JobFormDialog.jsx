@@ -60,9 +60,20 @@ export default function JobFormDialog({ open, onOpenChange, onSaved, job }) {
     if (!form.title) { toast({ title: t.needTitleFirst, variant: "destructive" }); return; }
     setGenerating(true);
     try {
-      const prompt = `أنت خبير موارد بشرية. اكتب وصفاً وظيفياً كاملاً واحترافياً باللغة العربية للوظيفة التالية:\nالمسمى: ${form.title}\nالمهنة: ${form.profession}\nالدرجة: ${form.grade}\nنوع الوظيفة: ${form.job_type}\nالراتب: ${form.salary}\nالمطلوب: ${form.nationality_req}\nالمؤهلات: ${form.qualifications}\nالمهام: ${form.tasks}\nيتضمن: ملخص الوظيفة، المسؤوليات والمهام التفصيلية، المؤهلات والمهارات المطلوبة، الشروط والضوابط.`;
-      const res = await base44.integrations.Core.InvokeLLM({ prompt });
-      set("description", typeof res === "string" ? res : JSON.stringify(res));
+      const res = await base44.functions.invoke("generateJobDescription", {
+        scope: "job",
+        title: form.title,
+        profession: form.profession,
+        grade: form.grade,
+        job_type: form.job_type,
+        salary: form.salary,
+        nationality_req: form.nationality_req,
+        qualifications: form.qualifications,
+        tasks: form.tasks,
+      });
+      const text = res?.data?.text || "";
+      if (!text) throw new Error("empty");
+      set("description", text);
       toast({ title: t.genOk });
     } catch (e) { toast({ title: t.genFail, description: e.message, variant: "destructive" }); }
     finally { setGenerating(false); }

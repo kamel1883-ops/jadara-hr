@@ -75,19 +75,13 @@ export default function AdCampaignImages() {
   const handleRegenerate = async (asset) => {
     setRegenerating(asset.id);
     try {
-      let res;
-      if (asset.type === "image") {
-        res = await base44.integrations.Core.GenerateImage({ prompt: asset.prompt });
-      } else {
-        res = await base44.integrations.Core.GenerateVideo({
-          prompt: asset.prompt,
-          duration: 6,
-          aspect_ratio: "16:9",
-          generate_audio: false,
-        });
-      }
-      if (res?.url) {
-        setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, url: res.url } : a)));
+      const res = await base44.functions.invoke("regenerateAdAsset", {
+        kind: asset.type === "image" ? "image" : "video",
+        prompt: asset.prompt,
+      });
+      const url = res?.data?.url;
+      if (url) {
+        setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, url } : a)));
       } else {
         alert(t.regenFail);
       }
