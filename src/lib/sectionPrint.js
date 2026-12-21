@@ -19,7 +19,7 @@ function fmtNum(n) {
   return x.toLocaleString("en-US");
 }
 
-export async function printSection({ title, subtitle, isAr, org, columns, rows, summary }) {
+export async function printSection({ title, subtitle, isAr, org, columns, rows, summary, landscape = false }) {
   const dir = isAr ? "rtl" : "ltr";
   const dateStr = genDateBoth(isAr);
 
@@ -56,7 +56,7 @@ export async function printSection({ title, subtitle, isAr, org, columns, rows, 
     ".print-report td.num,.print-report th{white-space:nowrap;}",
     ".print-report td.muted{color:#64748b;}",
     ".print-report tr:nth-child(even) td{background:#f8fafc;}",
-    "@media print{@page{size:A4; margin:12mm;}}",
+    "@media print{@page{size:A4 " + (landscape ? "landscape" : "portrait") + "; margin:12mm;}}",
   ].join("");
 
   const html = "<div class=\"print-report\" dir=\"" + dir + "\">"

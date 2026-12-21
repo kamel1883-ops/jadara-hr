@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Printer, CalendarRange, Users2, CheckCircle2, Clock, XCircle, CalendarOff, Save } from "lucide-react";
 import { printReport } from "@/lib/reportPrint";
+import { printSection } from "@/lib/sectionPrint";
 import DocApprovalMark from "@/components/docs/DocApprovalMark";
 import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
@@ -134,11 +135,47 @@ export default function AttendanceReport({ org }) {
     draft: !saved,
   });
 
+  // طباعة التقرير عبر طباعة المتصفح المباشرة (HTML) بدل تحويل الشاشة إلى صورة PDF:
+  // كشف الشهر قد يحمل مئات السطور فيتجاوز الحد الأقصى لأبعاد اللوحة فيخرج PDF أبيض فارغاً،
+  // أما الطباعة المباشرة فيقسّم الصفحات تلقائياً مهما بلغ عدد السطور.
   const onExport = async () => {
-    if (!ref.current || !sel) return;
+    if (!sel) return;
     setExporting(true);
     try {
-      await printReport(ref.current, printOpts());
+      const rows = sel.rows.map((r) => {
+        const s = attendanceDisplayStatus(r);
+        const dStr = String(r.date || "").slice(0, 10);
+        const weeklyOff = isOrgWeeklyOff(dStr, org);
+        return [
+          empOf(r.employee_id)?.full_name || r.employee_name || "—",
+          empOf(r.employee_id)?.national_id || r.national_id || "—",
+          (dayName(dStr) || "—") + (weeklyOff ? ` (${t.weeklyOff})` : ""),
+          dStr || "—",
+          r.check_in || "—",
+          (r.check_out || "—") + (r.auto_closed ? ` (${isAr ? "تلقائي" : "auto"})` : ""),
+          r.check_in ? formatWorkDuration(attendanceElapsedMs(r), lang) : "—",
+          s.label,
+        ];
+      });
+      await printSection({
+        title: t.pdfTitle(monthLabel(sel.year, sel.month)),
+        subtitle: t.pdfSub(sel.rows.length, counts),
+        isAr,
+        org,
+        landscape: true,
+        columns: [
+          { label: t.thEmp }, { label: t.thId }, { label: t.thDay }, { label: t.thDate },
+          { label: t.thIn }, { label: t.thOut }, { label: t.thWork }, { label: t.thStatus },
+        ],
+        rows,
+        summary: [
+          { label: t.total, value: sel.rows.length },
+          { label: t.present, value: counts.present },
+          { label: t.late, value: counts.late },
+          { label: t.absent, value: counts.absent },
+          { label: t.leave, value: counts.leave },
+        ],
+      });
     } finally {
       setExporting(false);
     }
