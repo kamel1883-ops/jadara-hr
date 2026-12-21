@@ -84,7 +84,9 @@
         "role": "admin"
       }
     },
-    "read": null,
+    "read": {
+      "data.unified_number": "{{user.data.tenant_unified_number}}"
+    },
     "update": {
       "user_condition": {
         "role": "admin"
