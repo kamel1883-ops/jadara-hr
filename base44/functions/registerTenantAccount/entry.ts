@@ -48,6 +48,7 @@ export default async function (req) {
           { unified_number: unified }, undefined, 20
         );
       } catch { members = []; }
+      const host = (tenants || [])[0];
       const m = (members || []).find(
         (mm: any) => String(mm.email || '').trim().toLowerCase() === email && mm.active !== false
       );
@@ -56,9 +57,15 @@ export default async function (req) {
         if (activeCount > 4) {
           return Response.json({ ok: false, error: 'member_limit' }, { status: 403 });
         }
-        const host = (tenants || [])[0];
         if (!host || !['trial', 'active'].includes(host.status)) {
           return Response.json({ ok: false, error: 'suspended' }, { status: 403 });
+        }
+        // التفويض يُعتمد فقط إذا أصدره مسؤول المنشأة المعتمد نفسه — لا سجل عضوية
+        // ينشئه المتصل لنفسه ثم يستند إليه لترقية حسابه إلى admin.
+        const issuer = String(m.created_by_user_id || m.created_by_id || '');
+        const adminUid = String(host.admin_user_id || '');
+        if (!adminUid || issuer !== adminUid) {
+          return Response.json({ ok: false, error: 'member_not_approved' }, { status: 403 });
         }
         try { await base44.asServiceRole.entities.TenantMember.update(m.id, { user_id: me.id }); } catch {}
         try { await base44.asServiceRole.entities.User.update(me.id, { role: 'admin' }); } catch {}

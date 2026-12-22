@@ -2393,37 +2393,37 @@ export default async function (req) {
         "PlatformSubscription", "CustomerSurvey", "Settlement", "Attendance", "LeaveRequest",
         "BusinessTrip", "Vehicle", "Incentive", "AdminDecision", "VehicleDelegation",
       ]);
+      // حقول صلاحيات/توثيق دخول الموظف: لا يكتبها المُفوّض عبر الجسر إلا بصلاحية «الموظفون»، ولا على سجله هو أبداً.
+      const EMP_SENSITIVE = ["permissions", "role_level", "is_approver_manager", "is_approver_finance", "is_approver_hr", "portal_password_hash", "portal_password_salt", "portal_password_enabled", "passkey_enabled", "passkey_credential_id", "passkey_public_key", "passkey_rp_id", "passkey_created_at", "passkey_last_used_at", "user_id", "unified_number", "national_id", "emp_ref", "login_otp", "login_otp_expires_at", "login_otp_attempts"];
+      const canManageEmp = perms.includes("employees"); const selfId = String(emp?.id || "");
+      const scrubEmp = (row: any, selfTarget = false) => {
+        if (entity !== "Employee" || !row || typeof row !== "object") return row;
+        if (!canManageEmp || selfTarget) for (const k of EMP_SENSITIVE) delete row[k];
+        return row;
+      };
       const stampFields = (out: any, isCreate = false) => {
         if (entity === "Employee") {
           out.prepared_by_name = pName; out.prepared_by_id = pNid;
-          if (isCreate) {
-            out.hired_by_name = pNid ? `${pName} — ${pNid}` : pName; out.hired_by_employee_id = String(emp?.id || "");
-            out.unified_number = String(emp?.unified_number || "");
-          }
+          if (isCreate) { out.hired_by_name = pNid ? `${pName} — ${pNid}` : pName; out.hired_by_employee_id = selfId; out.unified_number = String(emp?.unified_number || ""); }
         } else if (entity === "Incentive" || entity === "AdminDecision" || entity === "VehicleDelegation") {
           out.created_by_name = pNid ? `${pName} — ${pNid}` : pName;
-        } else {
-          out.prepared_by_name = pName; out.prepared_by_id = pNid;
-        }
+        } else { out.prepared_by_name = pName; out.prepared_by_id = pNid; }
         return out;
       };
-      const stamp = (rec: any, isCreate = false) => {
-        if (!rec || typeof rec !== "object") return rec;
-        return stampFields({ ...rec }, isCreate);
-      };
+      const stamp = (rec: any, isCreate = false) => (!rec || typeof rec !== "object") ? rec : stampFields({ ...rec }, isCreate);
       const target: any = (base44.asServiceRole.entities as any)[entity];
       if (!target) return Response.json({ ok: false, error: "unknown_entity" }, { status: 400 });
       const canStamp = STAMPED.has(entity);
       let callArgs = args;
       if (canStamp) {
-        if (op === "create") callArgs = [stamp(args[0], true)];
-        else if (op === "bulkCreate") callArgs = [(args[0] || []).map((r: any) => stamp(r, true))];
-        else if (op === "update") callArgs = [args[0], stamp(args[1])];
-        else if (op === "bulkUpdate") callArgs = [(args[0] || []).map((r: any) => stamp(r))];
+        if (op === "create") callArgs = [stamp(scrubEmp(args[0]), true)];
+        else if (op === "bulkCreate") callArgs = [(args[0] || []).map((r: any) => stamp(scrubEmp(r), true))];
+        else if (op === "update") callArgs = [args[0], stamp(scrubEmp(args[1], String(args[0]) === selfId))];
+        else if (op === "bulkUpdate") callArgs = [(args[0] || []).map((r: any) => stamp(scrubEmp(r, String(r?.id || "") === selfId)))];
         else if (op === "updateMany") {
           const upd: any = { ...(args[1] || {}) };
           const set: any = { ...(upd.$set || {}) };
-          stampFields(set);
+          stampFields(scrubEmp(set, true));
           upd.$set = set;
           callArgs = [args[0], upd];
         }

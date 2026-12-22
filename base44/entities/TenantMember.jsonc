@@ -39,16 +39,52 @@
   ],
   "rls": {
     "create": {
-      "data.unified_number": "{{user.data.tenant_unified_number}}"
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.unified_number": "{{user.data.tenant_unified_number}}"
+        }
+      ]
     },
     "read": {
-      "data.unified_number": "{{user.data.tenant_unified_number}}"
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.unified_number": "{{user.data.tenant_unified_number}}"
+        }
+      ]
     },
     "update": {
-      "data.unified_number": "{{user.data.tenant_unified_number}}"
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.unified_number": "{{user.data.tenant_unified_number}}"
+        }
+      ]
     },
     "delete": {
-      "data.unified_number": "{{user.data.tenant_unified_number}}"
+      "$and": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.unified_number": "{{user.data.tenant_unified_number}}"
+        }
+      ]
     }
   }
 }

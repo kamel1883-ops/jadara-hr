@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { secrets } from 'base44:runtime';
 import { createRateLimiter } from '../../shared/turnstile.ts';
 
 const RL = createRateLimiter(10 * 60 * 1000, 15);
@@ -33,6 +34,14 @@ export default async function (req) {
     const kind = String(body.kind || 'identity');
     if (!fileUri || fileUri.length > 1000 || !['identity', 'contract'].includes(kind))
       return Response.json({ error: 'missing' }, { status: 400 });
+
+    // التوقيع خادمياً مقصور على مسؤول منشأة، وعلى ملف رفعه هو نفسه في نطاق حسابه الخاص فقط —
+    // لا يُوقّع أي مسار خاص يمرّره المتصل من عند نفسه (منع قراءة مستندات منشآت أخرى).
+    const appId = String(secrets.get('BASE44_APP_ID') || '');
+    const ownPrefix = `mp/private/${appId}/app-users/${user.id}/`;
+    const rest = fileUri.startsWith(ownPrefix) ? fileUri.slice(ownPrefix.length) : '';
+    if (user.role !== 'admin' || !appId || !rest || rest.includes('/') || rest.includes('..'))
+      return Response.json({ error: 'forbidden' }, { status: 403 });
 
     let signedUrl = '';
     try {

@@ -201,18 +201,24 @@ export default function PortalAuthCard({ onAuthenticated }) {
 
   const doRegister = async (e) => {
     e.preventDefault();
-    const id = nid.trim();
+    const id = (otpSent ? otpUid : nid).trim();
     if (!id || !birth || !pwd) return;
+    if (otpSent && !otp.trim()) return;
     if (pwd.length < 6) { setMsg({ type: "err", text: t.weak }); return; }
     if (pwd !== confirm) { setMsg({ type: "err", text: t.mismatch }); return; }
     setBusy(true); setMsg({ type: "", text: "" }); setInfo("");
     try {
       const res = await base44.functions.invoke("registerEmployeePortal", {
         national_id: id, birth_date: birth, new_password: pwd,
+        ...(otpSent ? { otp_code: otp.trim() } : {}),
       });
       const data = res?.data || res;
-      if (data?.ok) {
-        setNid(""); setBirth(""); setPwd(""); setConfirm("");
+      if (data?.ok && data?.otp_sent) {
+        // أُرسل رمز التفعيل إلى البريد المسجّل — نطلب إدخاله لإكمال التسجيل
+        setOtpSent(true); setOtpUid(id); setOtp("");
+        setInfo(t.otpSent(data.email_hint || ""));
+      } else if (data?.ok) {
+        setNid(""); setBirth(""); setPwd(""); setConfirm(""); setOtp(""); setOtpSent(false);
         setMode("login");
         setInfo(t.regSuccess);
       } else {
@@ -351,25 +357,43 @@ export default function PortalAuthCard({ onAuthenticated }) {
 
       {mode === "register" && (
         <form onSubmit={doRegister} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>{t.idLabel}</Label>
-            <Input value={nid} onChange={(e) => setNid(e.target.value)} placeholder={t.idPh} required disabled={busy} dir="ltr" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t.birthLabel}</Label>
-            <Input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} required disabled={busy} dir="ltr" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t.newPwdLabel}</Label>
-            <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder={t.newPwdPh} required disabled={busy} dir="ltr" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t.confirmPwdLabel}</Label>
-            <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required disabled={busy} dir="ltr" />
-          </div>
-          <Button type="submit" disabled={busy} className="gap-2 w-full">
-            {busy && <Loader2 size={16} className="animate-spin" />}{t.regBtn}
-          </Button>
+          {otpSent ? (
+            <>
+              <div className="space-y-1.5">
+                <Label>{t.otpLabel}</Label>
+                <Input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="000000" required disabled={busy} dir="ltr" inputMode="numeric" />
+              </div>
+              <Button type="submit" disabled={busy} className="gap-2 w-full">
+                {busy && <Loader2 size={16} className="animate-spin" />}{t.regBtn}
+              </Button>
+              <button type="button" onClick={() => { setOtpSent(false); setOtp(""); setInfo(""); setMsg({ type: "", text: "" }); }}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                <ArrowRight size={14} style={{ transform: isRtl ? "none" : "scaleX(-1)" }} /> {t.back}
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <Label>{t.idLabel}</Label>
+                <Input value={nid} onChange={(e) => setNid(e.target.value)} placeholder={t.idPh} required disabled={busy} dir="ltr" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t.birthLabel}</Label>
+                <Input type="date" value={birth} onChange={(e) => setBirth(e.target.value)} required disabled={busy} dir="ltr" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t.newPwdLabel}</Label>
+                <Input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder={t.newPwdPh} required disabled={busy} dir="ltr" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t.confirmPwdLabel}</Label>
+                <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required disabled={busy} dir="ltr" />
+              </div>
+              <Button type="submit" disabled={busy} className="gap-2 w-full">
+                {busy && <Loader2 size={16} className="animate-spin" />}{t.regBtn}
+              </Button>
+            </>
+          )}
         </form>
       )}
 
