@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 import { attendanceDisplayStatus, isOrgWeeklyOff, todayISO, attendanceElapsedMs, formatWorkDuration } from "@/lib/hr";
 import { useI18n } from "@/lib/i18n";
+import AttendanceRangeReport from "@/components/reports/AttendanceRangeReport";
 
 const MONTHS = {
   ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
@@ -32,6 +33,7 @@ export default function AttendanceReport({ org }) {
   const [exporting, setExporting] = useState(false);
   const [sheets, setSheets] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [mode, setMode] = useState("month");
   const ref = useRef(null);
   const { toast } = useToast();
 
@@ -49,6 +51,7 @@ export default function AttendanceReport({ org }) {
     pdfSub: (tot, c) => `إجمالي السجلات: ${tot} — حاضر: ${c.present} · متأخر: ${c.late} · غائب: ${c.absent} · إجازة: ${c.leave}`,
     save: "حفظ النسخة", saving: "جارٍ حفظ النسخة…",
     savedToast: "تم حفظ نسخة الشهر — التقرير الآن معتمد", savedFail: "تعذّر حفظ النسخة",
+    modeMonth: "تقرير شهري", modeRange: "فترة زمنية مخصّصة",
   } : {
     loading: "Loading monthly attendance records…",
     empty: "No monthly attendance records yet — a downloadable monthly PDF report will appear here as soon as the first attendance is recorded.",
@@ -63,6 +66,7 @@ export default function AttendanceReport({ org }) {
     pdfSub: (tot, c) => `Total records: ${tot} — Present: ${c.present} · Late: ${c.late} · Absent: ${c.absent} · Leave: ${c.leave}`,
     save: "Save version", saving: "Saving version…",
     savedToast: "Month version saved — the report is now approved", savedFail: "Could not save the version",
+    modeMonth: "Monthly report", modeRange: "Custom date range",
   };
 
   const monthLabel = (y, m) => `${MONTHS[isAr ? "ar" : "en"][(m || 1) - 1] || ""} ${y}`;
@@ -237,6 +241,18 @@ export default function AttendanceReport({ org }) {
 
   return (
     <div dir={isAr ? "rtl" : "ltr"}>
+      <div className="inline-flex rounded-xl border border-border bg-white p-1 mb-4">
+        <button type="button" onClick={() => setMode("month")}
+          className={cn("px-3 py-1.5 text-xs font-medium rounded-lg transition", mode === "month" ? "bg-violet-600 text-white" : "text-muted-foreground hover:text-foreground")}>
+          {t.modeMonth}
+        </button>
+        <button type="button" onClick={() => setMode("range")}
+          className={cn("px-3 py-1.5 text-xs font-medium rounded-lg transition", mode === "range" ? "bg-violet-600 text-white" : "text-muted-foreground hover:text-foreground")}>
+          {t.modeRange}
+        </button>
+      </div>
+
+      {mode === "range" ? <AttendanceRangeReport org={org} /> : (<>
       <div className="flex flex-wrap items-end gap-3 mb-4">
         <div>
           <label className="block text-xs text-muted-foreground mb-1.5">{t.chooseMonth}</label>
@@ -326,6 +342,7 @@ export default function AttendanceReport({ org }) {
           </Table>
         </div>
       )}
+      </>)}
     </div>
   );
 }
