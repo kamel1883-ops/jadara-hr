@@ -223,7 +223,15 @@ export function ClientInfoDialog({ open, onClose, tenant, isAr, t, onAction, bus
   const [orphLoading, setOrphLoading] = useState(false);
   const [orphBusy, setOrphBusy] = useState(false);
   const callPortal = useCallback(async (action, extra = {}) => {
-    const res = await base44.functions.invoke("portalData", { token: session.token, employee_id: session.employee_id, action, ...extra });
+    let res;
+    try {
+      res = await base44.functions.invoke("portalData", { token: session.token, employee_id: session.employee_id, action, ...extra });
+    } catch (err) {
+      const rd = err?.response?.data || {};
+      const e2 = new Error(rd?.error || err?.message || "fail");
+      Object.assign(e2, { tenant_name: String(rd?.tenant_name || ""), detail: String(rd?.detail || "") });
+      throw e2;
+    }
     const d = res?.data || res;
     if (!d?.ok) {
       const err = new Error(d?.error || "fail");

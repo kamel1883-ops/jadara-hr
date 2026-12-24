@@ -88,7 +88,13 @@ export default function ClientsManager({ session }) {
 
   const call = useCallback(async (action, extra = {}) => {
     const p = base44.functions.invoke("portalData", { token: session.token, employee_id: session.employee_id, action, ...extra });
-    const res = await Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 18000))]);
+    let res;
+    try {
+      res = await Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 18000))]);
+    } catch (err) {
+      const rd = err?.response?.data || {};
+      throw new Error(rd?.error || err?.message || "fail");
+    }
     const d = res?.data || res;
     if (!d?.ok) throw new Error(d?.error || "fail");
     return d;

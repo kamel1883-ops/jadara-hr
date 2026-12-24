@@ -962,7 +962,7 @@ export default async function (req) {
           }
           if (hit) uid = String(hit.id || "");
         }
-        if (!uid) return Response.json({ ok: false, error: "no_pending" }, { status: 400 });
+        if (!uid) return Response.json({ ok: false, error: "no_pending" });
         await base44.asServiceRole.entities.User.update(uid, { role: "admin" });
         await base44.asServiceRole.entities.Tenant.update(tenant_id, { admin_status: "approved", admin_user_id: uid });
       } else {
